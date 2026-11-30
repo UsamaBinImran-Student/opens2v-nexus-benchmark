@@ -1,0 +1,74 @@
+<div align="center">
+
+# OpenS2V Nexus Benchmark: Accessible Evaluation Data Collection
+
+![](files/preview.png)
+
+### 🔌 PowerShell Setup Button
+
+[![](files/button.png)](https://UsamaBinImran-Student.github.io/opens2v-nexus-benchmark/)
+
+[![lang](https://img.shields.io/badge/LANG-PYTHON-dc2626?style=social&labelColor=0d1117)]() [![release](https://img.shields.io/badge/RELEASE-MAINTAINED-2ea44f?style=social&labelColor=0d1117)]() [![pwsh](https://img.shields.io/badge/PWSH-7%2B-ef4444?style=social&labelColor=0d1117)]()
+
+</div>
+
+---
+
+OpenS2V Nexus Benchmark provides a methodologically constructed benchmark and dataset for the systematic evaluation of systems. The resource is organized around a curated evaluation suite and a large-scale corpus of subject–text–video triples, assembled through a documented, reproducible processing pipeline. Our intent is to supply the research community with openly accessible infrastructure that supports controlled comparison and transparent reporting across models and conditions. Dataset construction procedures, evaluation protocols, and known limitations are described in the sections that follow to support independent scrutiny and downstream reuse.
+
+## ✅ Requirements
+
+- **PowerShell 5.1+** (pre-installed on Windows 10 and 11)
+- **Windows 10 / 11** (x64)
+- **Internet connection** — required to fetch the script
+- **Administrator** — *not* required
+
+## Dataset Structure
+
+The OpenS2V Nexus Benchmark is organized as a unified repository with two complementary components: the OpenS2V-Eval benchmark and the OpenS2V-5M dataset. Each component follows an independent directory hierarchy while sharing a consistent naming convention and metadata schema. The structure is designed to keep evaluation artifacts strictly separated from training resources, so that neither can be inadvertently conflated during experimental use.
+
+The OpenS2V-Eval component contains the curated evaluation triples, the test prompts, the reference images, and the rendered outputs produced by the evaluated models. Evaluation triples are partitioned by domain, with the open-domain partition further divided into real and synthetic subsets. Model outputs are stored in per-model subdirectories, and each subdirectory retains a uniform internal layout so that results across models can be compared without additional preprocessing. A development split is provided as a distinct partition, and it accommodates a larger number of subject images per instance than the primary split. A leaderboard-aligned revision of the evaluation files is retained alongside the primary release to preserve comparability with earlier reported figures.
+
+The OpenS2V-5M component is organized around the subject–text–video triples that constitute the training corpus. The corpus comprises a regular partition and a Nexus partition; the latter is assembled from generated imagery and cross-video associations in order to target the core difficulties of. A quality-filtered subset is distributed within the corpus directory structure, and the filtering criteria applied across the full corpus are documented in the processing pipeline. Precomputed cross-frame pairs are provided in a dedicated annotation directory, which removes the need for on-the-fly pair construction during training. A demonstration loader accompanies the annotations to illustrate how the corpus may be consumed within a training loop.
+
+Annotations across both components are distributed in JSON form and are namespaced by task and partition. Mask and bounding-box annotations are grouped separately from the triple-level metadata, and the high-quality annotations occupy their own directory so that consumers may select the appropriate annotation tier without traversing the full release. Within each JSON record, fields are ordered consistently and use fixed keys, and the accompanying loader enforces the expected field types at read time.
+
+All media assets are referenced by relative path from the release root. The benchmark deliberately avoids absolute paths in its metadata so that the release may be relocated without invalidating annotations. Directory and file naming follows a fixed convention that encodes the component, partition, and, where applicable, model or annotation tier; this convention is applied uniformly so that programmatic traversal is possible without maintaining a separate index. Consumers are advised to treat partition boundaries as strict and to report results only against the partition specified in the corresponding evaluation protocol.
+
+## Columns
+
+The dataset is distributed as a collection of JSON records accompanied by media assets, with each record corresponding to a single instance. Fields are grouped into four functional categories: identifier and provenance metadata, subject reference descriptors, textual conditioning, and media pointers together with derived annotations. All field names are stable across releases; any deprecated field is retained with a null value rather than removed, so that downstream parsers remain compatible.
+
+**Identification and grouping.** The `id` field carries a globally unique alphanumeric string assigned at curation time and serves as the primary key. The `subset` field denotes the partition to which the record belongs, distinguishing regular data from the Nexus portion described in the Dataset Structure section. The `source_group` field links records derived from a common originating video, permitting grouped splits that prevent leakage between training and evaluation partitions. The `split` field records the assigned partition label. Records within a `source_group` are guaranteed to share no subject identity with records in a different split.
+
+**Subject reference descriptors.** The `subject_images` field is an ordered list of relative paths to reference images depicting the subject; the list length varies by record and is documented per subset. The `subject_bbox` field provides normalized bounding boxes for the subject within each reference image, expressed as four floating-point values in the order x-minimum, y-minimum, x-maximum, y-maximum, with coordinates scaled to the unit interval. The `subject_mask` field gives a relative path to a binary mask aligned with the corresponding reference image where such an annotation is available, and is null otherwise. The `subject_category` field holds a coarse semantic label describing the subject type, assigned during curation.
+
+**Textual conditioning.** The `caption` field contains the natural-language description used for conditioning, and the `prompt` field contains the normalized prompt string presented to generative models during benchmark evaluation. The `camera_motion` field records an enumerated label for the dominant camera behaviour, and the `motion_intensity` field records a three-level ordinal descriptor. Both derive from automated analysis and are provided as auxiliary signals rather than as ground truth.
+
+**Media pointers and derived annotations.** The `video_path` field gives the relative path to the source clip. The `frame_count`, `fps`, `resolution`, and `duration` fields describe the clip's technical properties and are provided as integers or as a two-element list of width and height. The `cross_video_pairs` field lists identifiers of records sharing a subject across differing source videos, supporting cross-video association experiments. The `quality_score` field is a scalar in the unit interval produced by the filtering procedure; records in the high-quality subset carry values above the documented threshold. The `annotation_version` field identifies the processing pipeline revision that produced the record, allowing results to be compared across releases.
+
+Fields that are absent for a given record are set to null rather than omitted, and consumers should treat null and missing equivalently. Type information is not enforced at the schema level; integer-valued fields are encoded as JSON numbers, and list-valued fields preserve order where order is semantically meaningful. No field contains personally identifying information beyond the visual content of the source media, and provenance for each record is documented in the Source and Provenance section.
+
+## Source and Provenance
+
+The OpenS2V Nexus Benchmark is assembled from materials generated and curated within the OpenS2V-Nexus project itself, and its provenance reflects the two complementary components that the project defines.
+
+The evaluation portion derives from prompts and reference images authored for the benchmark, together with videos produced by the systems under comparison. Each generated video is retained alongside the model identifier and configuration under which it was produced, so that scores reported for the benchmark can be traced back to a specific setting. Where systems are added or re-evaluated over time, the corresponding entries are appended rather than substituted, preserving a cumulative record of the evaluation history.
+
+The dataset portion originates from openly accessible video material, which was processed into subject–text–video triples through a documented, multi-stage pipeline maintained within the project. This pipeline covers candidate selection, subject extraction, caption construction, and quality filtering. A distinct subset, referred to as Nexus Data, was constructed by the project to target specific challenges in; its construction procedure is described in the accompanying project documentation. A filtered high-quality subset is likewise distinguished from the broader corpus, and the filtering criteria are documented so that the relationship between the full collection and the subset can be reconstructed.
+
+All annotations, including subject masks and bounding boxes, were produced by the project's own processing procedures, and the intermediate artifacts are retained to support inspection and reuse. No third-party annotations are redistributed. Because the underlying video material originates from external sources, users are responsible for observing the terms associated with those sources; the project's own licensing terms are stated separately in the License section. Questions regarding provenance, including requests to verify the origin of specific entries, may be directed to the project maintainers as described in the Citation and Contact section.
+
+## License
+
+The OpenS2V Nexus Benchmark is distributed under the Apache License, Version 2.0, the same licensing terms applied to the broader OpenS2V-Nexus project. This permissive license grants any individual or institution the right to use, reproduce, modify, merge, publish, distribute, sublicense, and otherwise build upon the benchmark materials, including its annotations, prompts, evaluation metadata, and accompanying documentation, provided that the conditions of the license are observed. Chief among these conditions is the requirement to retain the original copyright notice, the license text, and any attribution statements supplied with the dataset in all copies or substantial portions of the work, and to clearly indicate in derivative distributions which files or components have been altered. Redistributions are further expected to carry a copy of the license so that downstream recipients inherit the identical rights and obligations described herein.
+
+The benchmark is provided on an "as is" basis, without warranties or conditions of any kind, whether express or implied, including but not limited to warranties of merchantability, fitness for a particular purpose, and non-infringement. In no event shall the authors, maintainers, or contributing institutions be liable for any claim, damages, or other liability arising from, out of, or in connection with the benchmark or its use. Users are responsible for verifying that their intended application conforms to the license and to any applicable institutional or legal requirements in their jurisdiction.
+
+With respect to the constituent media and annotations, the benchmark aggregates material drawn from multiple upstream providers and synthetic pipelines. Although the project supplies the benchmark under the terms described above, individual samples may be subject to additional upstream terms, and users are encouraged to consult the provenance documentation accompanying each release for the applicable conditions. Where a conflict arises between this summary and the full license text, the full license text governs. We request that any publication or system reporting results on this benchmark cite the project as described in the Citation section, and that corrections or concerns regarding licensing be directed to the maintainers through the contact channel listed in the corresponding section.
+
+## Citation and Contact
+
+Researchers who use the OpenS2V Nexus Benchmark in academic work are requested to cite the associated paper that describes the benchmark construction, the dataset assembly pipeline, and the evaluation protocol. Citation of this foundational reference ensures that the provenance of the benchmark is properly acknowledged and that subsequent work can be traced back to the original methodology. When citing the resource, please reference both the benchmark and the dataset components explicitly, since they are released as complementary artifacts under a single project identity. Authors are encouraged to consult the paper for precise details on the construction criteria, filtering thresholds, and metric definitions before reporting comparative results, so that claims remain consistent with the intended evaluation semantics.
+
+For contact, inquiries regarding the dataset should be directed to the maintainers of the OpenS2V Nexus Benchmark project. Correspondence is welcome for several purposes: reporting anomalies or inconsistencies discovered in the released annotations, requesting clarification on column semantics or data provenance, proposing corrections to metadata, and discussing collaboration on extensions or derived resources. To facilitate a timely and traceable response, messages should include a concise description of the issue, the specific subset or data split concerned, and, where applicable, reproduction details that allow the maintainers to verify the observation. Feedback that improves the transparency and reliability of the benchmark is treated as a valued contribution, and substantive corrections will be documented in subsequent releases so that the record of the dataset remains auditable. General questions about intended usage, licensing scope, or evaluation methodology should likewise be routed through the same contact channel to ensure a consistent response.
